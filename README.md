@@ -1,7 +1,6 @@
 # Game of Life
 
-Реализация клеточного автомата Джона Конвея «Жизнь»: графическая версия для Windows (C#, WinForms)
-и консольная версия на Python.
+Реализация клеточного автомата Джона Конвея «Жизнь»: приложение для Windows (C#, WinForms).
 
 ![Скриншот](docs/screenshot.png)
 
@@ -34,23 +33,6 @@
 | `C` | очистить поле |
 | `I` | вставить выбранную фигуру |
 | `Esc` | пауза |
-
-## Консольная версия (Python)
-
-Нужен Python 3.7+, сторонние библиотеки не требуются.
-
-```bash
-python game_of_life_console.py
-```
-
-Без аргументов программа спросит размеры поля, скорость и способ заполнения. Можно задать всё сразу:
-
-```bash
-python game_of_life_console.py --rows 20 --cols 40 --speed fast --seed 42
-```
-
-Опции: `--rows`, `--cols`, `--speed {fast,normal,slow,step}`, `--manual` (ввод клеток вручную),
-`--density`, `--no-wrap`, `--generations`, `--seed`. Полный список — `--help`.
 
 ## Сборка из исходников
 
@@ -91,7 +73,6 @@ src/GameOfLife/
   MainForm.cs     главное окно, панель управления, горячие клавиши
   Program.cs      точка входа
 tests/GameOfLife.Tests/   unit-тесты движка (xUnit)
-game_of_life_console.py   консольная версия
 ```
 
 ## Лицензия

@@ -56,7 +56,7 @@ jobs:
         run: |
           mkdir -p dist/GameOfLife
           cp publish/GameOfLife.exe publish/GameOfLife.exe.config dist/GameOfLife/
-          cp README.md LICENSE game_of_life_console.py dist/GameOfLife/
+          cp README.md LICENSE dist/GameOfLife/
           cp publish/GameOfLife.exe dist/
           (cd dist && 7z a -tzip GameOfLife-${{ steps.version.outputs.value }}-windows.zip GameOfLife > /dev/null)
           rm -rf dist/GameOfLife

@@ -1,7 +1,7 @@
 ## Download
 
 * **`GameOfLife.exe`** — just download and run (Windows 10 / 11, nothing to install).
-* **`GameOfLife-*-windows.zip`** — the same program plus README, LICENSE and the console (Python) version.
+* **`GameOfLife-*-windows.zip`** — the same program plus README and LICENSE.
 
 Windows SmartScreen may warn about an unsigned program from the internet: click **More info → Run anyway**.
 
