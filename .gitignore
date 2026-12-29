@@ -8,6 +8,10 @@ artifacts/
 .vs/
 TestResults/
 
+# Web version
+web/node_modules/
+web/dist/
+
 # OS / editors
 .DS_Store
 Thumbs.db
