@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Game of Life</title>
+  <meta name="description" content="Conway's Game of Life in the browser. Start from a famous figure, a random field, your own name or a drawing.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b1c17">
+  <link rel="canonical" href="https://life.flew96.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://life.flew96.com/">
+  <meta property="og:title" content="Game of Life">
+  <meta property="og:description" content="Start from a famous figure, a random field or your own name.">
+  <meta property="og:image" content="https://life.flew96.com/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/src/style.css">
+  <script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+  <header>
+    <h1>Game of Life</h1>
+    <nav aria-label="Links">
+      <a href="https://flew96.com/">flew96.com</a>
+      <a href="https://github.com/flew96/life-game">Code</a>
+      <a href="https://github.com/flew96/life-game/releases/latest">Windows version</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="board">
+      <canvas id="field" role="img" aria-label="The field. Hold the mouse button to draw."></canvas>
+      <div class="zoom">
+        <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="readout">
+        <p>Generation <b id="generation">0</b></p>
+        <p>Alive <b id="population">0</b></p>
+        <p id="message" role="status"></p>
+      </div>
+
+      <div class="row">
+        <div class="group">
+          <button type="button" id="play" class="primary">Play</button>
+          <button type="button" id="step">Step</button>
+          <button type="button" id="restart">Restart</button>
+        </div>
+        <label class="speed" for="speed">Speed
+          <input type="range" id="speed" min="0" max="7" step="1" value="4">
+        </label>
+        <label class="check"><input type="checkbox" id="wrap"> Wrap edges</label>
+        <button type="button" id="share">Copy link</button>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="pattern">Start from a figure</label>
+          <select id="pattern"></select>
+        </div>
+        <form id="text-form" class="field">
+          <label for="text">or from your name</label>
+          <span class="join">
+            <input id="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="flew96">
+            <button type="submit">Bring to life</button>
+          </span>
+        </form>
+        <div class="field">
+          <span class="label" id="random-label">or from chaos</span>
+          <button type="button" id="random" aria-describedby="random-label">Random field</button>
+        </div>
+        <div class="field">
+          <span class="label" id="clear-label">or draw it yourself</span>
+          <button type="button" id="clear" aria-describedby="clear-label">Empty field</button>
+        </div>
+      </div>
+
+      <p class="rules">A live cell stays alive next to two or three live neighbours. An empty cell comes alive next to exactly three. Every other cell dies or stays empty.</p>
+    </div>
+  </main>
+  <noscript><p class="noscript">The game needs JavaScript.</p></noscript>
+</body>
+</html>

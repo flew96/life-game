@@ -1,0 +1,92 @@
+@import '@fontsource-variable/gabarito';
+
+/* Colours and type follow flew96.com. */
+:root {
+  --felt: #10261f;
+  --felt-deep: #0b1c17;
+  --square: #1b3b30;
+  --square-hover: #28503f;
+  --moss: #6fa48d;
+  --ivory: #f0ead8;
+  --soft: #b9c7b8;
+  --yellow: #e2c65a;
+  --gutter: clamp(16px, 4vw, 48px);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--felt); -webkit-text-size-adjust: 100%; }
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  color: var(--ivory);
+  font: 400 1.0625rem/1.4 'Gabarito Variable', system-ui, sans-serif;
+}
+h1, p { margin: 0; }
+a { color: inherit; text-decoration-color: var(--moss); text-decoration-thickness: 2px; text-underline-offset: .25em; }
+a:hover { text-decoration-color: var(--yellow); }
+:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 32px;
+  padding: 10px var(--gutter);
+}
+h1 { font-size: 1.75rem; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
+nav { display: flex; flex-wrap: wrap; gap: 0 clamp(14px, 4vw, 24px); }
+nav a { padding-block: 10px; }
+
+main { display: flex; flex: 1; flex-direction: column; }
+.board { position: relative; flex: 1; min-height: 300px; background: var(--felt-deep); }
+#field { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+.zoom { position: absolute; right: var(--gutter); top: 14px; display: flex; gap: 2px; }
+.zoom button { width: 44px; padding: 0; font-size: 1.375rem; }
+
+button, input, select { font: inherit; color: inherit; }
+button, select, input:not([type]) { min-height: 44px; border: 0; border-radius: 0; background: var(--square); }
+button { padding: 0 16px; cursor: pointer; white-space: nowrap; }
+button:hover, select:hover { background: var(--square-hover); }
+button.primary { min-width: 88px; background: var(--yellow); color: var(--felt); font-weight: 600; }
+button.primary:hover { background: #edd67c; }
+select { max-width: 100%; padding: 0 12px; border-right: 12px solid transparent; cursor: pointer; }
+input:not([type]) { min-width: 0; padding: 0 12px; background: var(--felt-deep); box-shadow: inset 0 0 0 2px var(--moss); }
+input::placeholder { color: #8fa79a; opacity: 1; }
+input:focus-visible { position: relative; z-index: 1; }
+input[type=range] { height: 44px; margin: 0; appearance: none; background: none; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; background: var(--moss); }
+input[type=range]::-moz-range-track { height: 4px; background: var(--moss); }
+input[type=range]::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -7px; appearance: none; background: var(--yellow); }
+input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 0; background: var(--yellow); }
+input[type=checkbox] { appearance: none; border: 2px solid var(--moss); background: var(--felt-deep); }
+input[type=checkbox]:checked { border-color: var(--yellow); background: var(--yellow) content-box; padding: 2px; box-shadow: inset 0 0 0 2px var(--felt); }
+
+.panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 14px var(--gutter) 22px; }
+.readout { display: flex; flex-wrap: wrap; gap: 0 28px; color: var(--soft); }
+.readout b { display: inline-block; min-width: 3ch; color: var(--ivory); font-weight: 600; font-variant-numeric: tabular-nums; }
+#message { flex: 1 1 18em; min-height: 1.4em; color: var(--ivory); }
+.row { display: flex; flex-wrap: wrap; align-items: end; gap: 14px 28px; }
+.row > * { flex: none; }
+.group, .join { display: flex; gap: 2px; }
+.speed, .check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.speed input { width: 150px; }
+.check { cursor: pointer; }
+.check input { width: 20px; height: 20px; margin: 0; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; justify-items: start; }
+.field > label, .label { color: var(--soft); }
+.rules { max-width: 62em; text-wrap: balance; color: var(--soft); }
+.noscript { padding: 16px var(--gutter); }
+
+@media (max-width: 640px) {
+  .board { flex: none; height: 52svh; }
+  .row { gap: 14px 20px; }
+  .row > .field, .row > .speed { flex: 1 1 100%; }
+  .field > *, .join { width: 100%; }
+  .join input, .speed input { flex: 1; min-width: 0; }
+  .join button { padding: 0 12px; }
+}

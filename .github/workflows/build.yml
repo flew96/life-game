@@ -16,6 +16,24 @@ permissions:
   contents: read
 
 jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
   build:
     runs-on: windows-latest
     outputs:
@@ -56,7 +74,7 @@ jobs:
         run: |
           mkdir -p dist/GameOfLife
           cp publish/GameOfLife.exe publish/GameOfLife.exe.config dist/GameOfLife/
-          cp README.md LICENSE game_of_life_console.py dist/GameOfLife/
+          cp README.md LICENSE dist/GameOfLife/
           cp publish/GameOfLife.exe dist/
           (cd dist && 7z a -tzip GameOfLife-${{ steps.version.outputs.value }}-windows.zip GameOfLife > /dev/null)
           rm -rf dist/GameOfLife
