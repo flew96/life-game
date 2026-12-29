@@ -1,8 +1,9 @@
-import type { Life } from './life.ts';
+import type { Cell, Life } from './life.ts';
+import { line } from './drawing.ts';
 import { PATTERNS } from './patterns.ts';
 import { cleanText } from './lettering.ts';
 import {
-  DEFAULT_SCENE, createLife, patternScene, sceneFromHash, sceneToHash, sceneView, type Scene,
+  DEFAULT_SCENE, createLife, drawnScene, patternScene, sceneFromHash, sceneToHash, sceneView, type Scene,
 } from './scene.ts';
 import { View } from './view.ts';
 
@@ -13,6 +14,10 @@ const HOLD_MS = 900;
 /** At high speed, stop computing when a frame has taken this long and just run slower. */
 const FRAME_BUDGET_MS = 10;
 
+const DRAW_HINT = matchMedia('(pointer: coarse)').matches
+  ? 'Draw with your finger. To erase, start on a live cell.'
+  : 'Draw with the left mouse button, erase with the right one.';
+
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const playButton = $<HTMLButtonElement>('play');
 const speedInput = $<HTMLInputElement>('speed');
@@ -22,15 +27,19 @@ const textInput = $<HTMLInputElement>('text');
 const shareButton = $<HTMLButtonElement>('share');
 const message = $('message');
 
-const view = new View($<HTMLCanvasElement>('field'));
+const canvas = $<HTMLCanvasElement>('field');
+const view = new View(canvas);
 let scene: Scene;
 let life: Life;
 let playing = false;
 let nextStepAt = 0;
 let dirty = true;
+/** The line being drawn, while the button is held down. */
+let stroke: { alive: boolean; last: Cell; changed: boolean } | null = null;
 
 function load(next: Scene, { play = true, updateLink = true } = {}): void {
   scene = next;
+  stroke = null;
   view.show(sceneView(scene));
   wrapInput.checked = scene.wrap;
   const { start } = scene;
@@ -43,7 +52,7 @@ function load(next: Scene, { play = true, updateLink = true } = {}): void {
 function restart(play: boolean): void {
   life = createLife(scene);
   say(note());
-  setPlaying(play);
+  setPlaying(play && life.population > 0);
   nextStepAt = performance.now() + HOLD_MS;
   dirty = true;
 }
@@ -63,6 +72,7 @@ function setPlaying(value: boolean): void {
 
 function togglePlaying(): void {
   if (playing) setPlaying(false);
+  else if (!life.population && !life.generation) say(DRAW_HINT);
   else if (life.state === 'extinct' || life.state === 'stable') restart(true);
   else setPlaying(true);
 }
@@ -83,7 +93,7 @@ function advance(): void {
 }
 
 function frame(now: number): void {
-  if (playing) {
+  if (playing && !stroke) {
     const interval = 1000 / SPEEDS[speedInput.valueAsNumber];
     const deadline = performance.now() + FRAME_BUDGET_MS;
     while (playing && nextStepAt <= now && performance.now() < deadline) {
@@ -105,6 +115,49 @@ function frame(now: number): void {
 function stepOnce(): void {
   setPlaying(false);
   advance();
+}
+
+function clear(): void {
+  // The scale stays as it is, unlike in load(): only the cells go.
+  scene = { start: { kind: 'drawing', drawing: { x: 0, y: 0, code: '' } }, wrap: scene.wrap };
+  patternSelect.value = '';
+  history.replaceState(null, '', sceneToHash(scene));
+  restart(false);
+  say(DRAW_HINT);
+}
+
+// Drawing works only while a button (or a finger) is held down. The game waits until it is released.
+function startStroke(event: PointerEvent): void {
+  if (!event.isPrimary || (event.button !== 0 && event.button !== 2)) return;
+  const cell = view.cellAt(life, event.clientX, event.clientY);
+  // A finger has no right button, so it erases when it starts on a live cell.
+  const erase = event.pointerType === 'mouse'
+    ? event.button === 2
+    : life.cells[cell[1] * life.width + cell[0]] === 1;
+  canvas.setPointerCapture(event.pointerId);
+  stroke = { alive: !erase, last: cell, changed: false };
+  drawTo(cell);
+}
+
+function drawTo(cell: Cell): void {
+  if (!stroke) return;
+  // Fast moves skip cells, so join the two points with a line.
+  for (const [x, y] of line(stroke.last, cell)) {
+    if (life.set(x, y, stroke.alive)) stroke.changed = true;
+  }
+  stroke.last = cell;
+  dirty = true;
+}
+
+function endStroke(): void {
+  const changed = stroke?.changed;
+  stroke = null;
+  if (!changed) return;
+  scene = drawnScene(life);
+  patternSelect.value = '';
+  history.replaceState(null, '', sceneToHash(scene));
+  say(life.population ? '' : DRAW_HINT);
+  if (playing) setPlaying(life.population > 0);
 }
 
 function randomize(): void {
@@ -138,6 +191,13 @@ playButton.addEventListener('click', togglePlaying);
 $('step').addEventListener('click', stepOnce);
 $('restart').addEventListener('click', () => restart(true));
 $('random').addEventListener('click', randomize);
+$('clear').addEventListener('click', clear);
+canvas.addEventListener('pointerdown', startStroke);
+canvas.addEventListener('pointermove', (event) => {
+  if (stroke && event.isPrimary) drawTo(view.cellAt(life, event.clientX, event.clientY));
+});
+canvas.addEventListener('lostpointercapture', endStroke);
+canvas.addEventListener('contextmenu', (event) => event.preventDefault());
 $('zoom-in').addEventListener('click', () => zoom(1));
 $('zoom-out').addEventListener('click', () => zoom(-1));
 shareButton.addEventListener('click', copyLink);
@@ -165,13 +225,14 @@ addEventListener('keydown', (event) => {
     togglePlaying();
   } else if (event.code === 'KeyN') stepOnce();
   else if (event.code === 'KeyR') randomize();
+  else if (event.code === 'KeyC') clear();
 });
 
 addEventListener('hashchange', () => {
   const linked = sceneFromHash(location.hash);
   if (linked) load(linked);
 });
-new ResizeObserver(() => { dirty = true; }).observe($('field'));
+new ResizeObserver(() => { dirty = true; }).observe(canvas);
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 load(sceneFromHash(location.hash) ?? DEFAULT_SCENE, { play: !calm, updateLink: false });

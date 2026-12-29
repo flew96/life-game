@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { Life, createRandom, type Cell } from '../src/life.ts';
 import { PATTERNS } from '../src/patterns.ts';
 import { cleanText, textCells } from '../src/lettering.ts';
-import { createLife, patternScene, sceneFromHash, sceneToHash, type Scene } from '../src/scene.ts';
+import { decodeCells, line } from '../src/drawing.ts';
+import { createLife, drawnScene, patternScene, sceneFromHash, sceneToHash, type Scene } from '../src/scene.ts';
 
 function run(life: Life, generations: number): Life {
   for (let i = 0; i < generations; i++) life.step();
@@ -141,8 +142,43 @@ test('links restore the same field', () => {
   for (const scene of scenes) assert.deepEqual(sceneFromHash(sceneToHash(scene)), scene);
 });
 
+test('a drawing in a link restores the same field', () => {
+  for (const wrap of [true, false]) {
+    const life = run(createLife({ start: { kind: 'random', seed: 8 }, wrap }), 37);
+    life.set(3, 3, true);
+    const copy = createLife(sceneFromHash(sceneToHash(drawnScene(life)))!);
+    assert.deepEqual(live(copy), live(life));
+    assert.deepEqual(live(run(copy, 50)), live(run(life, 50)));
+  }
+  const empty = createLife({ start: { kind: 'text', text: ' ' }, wrap: false });
+  assert.equal(createLife(sceneFromHash(sceneToHash(drawnScene(empty)))!).population, 0);
+});
+
+test('drawing starts the field over', () => {
+  const life = run(new Life(20, 20, false, [[9, 9], [10, 9], [11, 9]]), 5);
+  assert.equal(life.period, 2);
+  for (const [x, y] of [[10, 8], [10, 9], [10, 10]] as const) life.set(x, y, false);
+  assert.deepEqual([life.population, life.state, life.generation], [0, 'extinct', 0]);
+  for (const [x, y] of [[5, 5], [6, 5], [5, 6], [6, 6]] as const) life.set(x, y, true);
+  assert.equal(life.step(), 'stable');
+});
+
+test('the rim of an open field cannot be drawn on', () => {
+  const life = new Life(20, 20, false, [[0, 0], [-1, 5], [19, 19], [1, 7], [25, 3]]);
+  assert.equal(life.population, 0);
+});
+
+test('lines have no gaps', () => {
+  assert.deepEqual([...line([0, 0], [3, 1])], [[0, 0], [1, 0], [2, 1], [3, 1]]);
+  assert.deepEqual([...line([2, 2], [2, 2])], [[2, 2]]);
+});
+
+test('a huge number in a link does not hang the page', () => {
+  assert.equal(decodeCells('999999999999o').length, 512);
+});
+
 test('broken links are ignored', () => {
-  for (const hash of ['', '#', '#pattern=nope', '#seed=abc', '#seed=-1', '#text=', '#%E0%A4%A']) {
+  for (const hash of ['', '#', '#pattern=nope', '#seed=abc', '#seed=-1', '#text=', '#cells=3o', '#cells=x&at=0.0', '#%E0%A4%A']) {
     assert.equal(sceneFromHash(hash), null, hash);
   }
 });

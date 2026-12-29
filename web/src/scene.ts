@@ -1,12 +1,14 @@
 // What is on the field at generation 0, and how it is written in a link.
 import { Life, createRandom, type Cell } from './life.ts';
 import { PATTERNS, parseRows, type Pattern } from './patterns.ts';
+import { decodeCells, drawingSize, encodeCells, type Drawing } from './drawing.ts';
 import { TEXT_HEIGHT, cleanText, textCells, textWidth } from './lettering.ts';
 
 export type Start =
   | { kind: 'pattern'; pattern: Pattern }
   | { kind: 'text'; text: string }
-  | { kind: 'random'; seed: number };
+  | { kind: 'random'; seed: number }
+  | { kind: 'drawing'; drawing: Drawing };
 
 export interface Scene {
   start: Start;
@@ -28,10 +30,20 @@ export function patternScene(pattern: Pattern): Scene {
 
 export function createLife({ start, wrap }: Scene): Life {
   const field = wrap ? BOARD : OPEN;
+  if (start.kind === 'drawing') {
+    const { x: left, y: top, code } = start.drawing;
+    const cells = decodeCells(code).map(([x, y]) => [x + left + field.width / 2, y + top + field.height / 2] as const);
+    return new Life(field.width, field.height, wrap, cells);
+  }
   const [cells, width, height] = startCells(start);
   const left = Math.floor((field.width - width) / 2);
   const top = Math.floor((field.height - height) / 2);
   return new Life(field.width, field.height, wrap, cells.map(([x, y]) => [x + left, y + top] as const));
+}
+
+/** Takes whatever is on the field now as a new start. */
+export function drawnScene(life: Life): Scene {
+  return { start: { kind: 'drawing', drawing: encodeCells(life) }, wrap: life.wrap };
 }
 
 /** How many cells should fit on screen. */
@@ -39,10 +51,19 @@ export function sceneView({ start, wrap }: Scene): readonly [width: number, heig
   if (wrap) return [BOARD.width + 4, BOARD.height + 4];
   if (start.kind === 'pattern') return start.pattern.view;
   if (start.kind === 'text') return [textWidth(start.text) + 12, TEXT_HEIGHT + 34];
+  if (start.kind === 'drawing') {
+    // The view is centred on the field, so leave room for a drawing that is off to one side.
+    const { x, y } = start.drawing;
+    const [width, height] = drawingSize(start.drawing);
+    return [
+      Math.max(50, 2 * Math.max(-x, x + width) + 12),
+      Math.max(40, 2 * Math.max(-y, y + height) + 12),
+    ];
+  }
   return [BOARD.width, BOARD.height];
 }
 
-function startCells(start: Start): [cells: Cell[], width: number, height: number] {
+function startCells(start: Exclude<Start, { kind: 'drawing' }>): [cells: Cell[], width: number, height: number] {
   if (start.kind === 'pattern') {
     const { rows } = start.pattern;
     return [parseRows(rows), rows[0].length, rows.length];
@@ -61,7 +82,11 @@ export function sceneToHash({ start, wrap }: Scene): string {
   const params = new URLSearchParams();
   if (start.kind === 'pattern') params.set('pattern', start.pattern.id);
   else if (start.kind === 'text') params.set('text', start.text);
-  else params.set('seed', String(start.seed));
+  else if (start.kind === 'random') params.set('seed', String(start.seed));
+  else {
+    params.set('cells', start.drawing.code);
+    params.set('at', `${start.drawing.x}.${start.drawing.y}`);
+  }
   params.set('wrap', wrap ? '1' : '0');
   return `#${params}`;
 }
@@ -77,6 +102,12 @@ export function sceneFromHash(hash: string): Scene | null {
 
   const text = cleanText(params.get('text') ?? '');
   if (text) return withWrap({ start: { kind: 'text', text }, wrap: false });
+
+  const code = params.get('cells');
+  const at = /^(-?\d{1,3})\.(-?\d{1,3})$/.exec(params.get('at') ?? '');
+  if (code !== null && at && /^[0-9bo_]*$/.test(code)) {
+    return withWrap({ start: { kind: 'drawing', drawing: { x: Number(at[1]), y: Number(at[2]), code } }, wrap: false });
+  }
 
   const seed = params.get('seed');
   if (seed && /^\d{1,10}$/.test(seed)) {

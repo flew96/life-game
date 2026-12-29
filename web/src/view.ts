@@ -1,5 +1,5 @@
 // Draws the field, centred, in whole device pixels so that cells stay sharp.
-import type { Life } from './life.ts';
+import type { Cell, Life } from './life.ts';
 
 const BACKGROUND = '#0b1c17';
 const BOARD = '#15332a';
@@ -50,6 +50,28 @@ export class View {
     return Math.max(2, Math.min(size, MAX_CELL * this.ratio()));
   }
 
+  private place(life: Life): { size: number; left: number; top: number } {
+    const { width, height } = this.canvas;
+    const size = Math.floor(this.cellSize());
+    return {
+      size,
+      left: Math.round((width - life.width * size) / 2),
+      top: Math.round((height - life.height * size) / 2),
+    };
+  }
+
+  /** The cell under a point of the window; a point past the edge counts as the edge. */
+  cellAt(life: Life, clientX: number, clientY: number): Cell {
+    const box = this.canvas.getBoundingClientRect();
+    const { size, left, top } = this.place(life);
+    const at = (point: number, start: number, length: number, pixels: number, offset: number) =>
+      Math.floor((Math.max(0, Math.min((point - start) / length, 1)) * (pixels - 1) - offset) / size);
+    return [
+      at(clientX, box.left, box.width, this.canvas.width, left),
+      at(clientY, box.top, box.height, this.canvas.height, top),
+    ];
+  }
+
   draw(life: Life): void {
     const { canvas, ctx } = this;
     const width = Math.round(canvas.clientWidth * this.ratio());
@@ -59,10 +81,8 @@ export class View {
       canvas.height = height;
     }
 
-    const size = Math.floor(this.cellSize());
+    const { size, left, top } = this.place(life);
     const gap = size >= 12 ? 2 : size >= 4 ? 1 : 0;
-    const left = Math.round((width - life.width * size) / 2);
-    const top = Math.round((height - life.height * size) / 2);
 
     ctx.fillStyle = BACKGROUND;
     ctx.fillRect(0, 0, width, height);

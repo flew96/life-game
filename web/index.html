@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Game of Life</title>
-  <meta name="description" content="Conway's Game of Life in the browser. Start from a famous figure, a random field or your own name.">
+  <meta name="description" content="Conway's Game of Life in the browser. Start from a famous figure, a random field, your own name or a drawing.">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b1c17">
   <link rel="canonical" href="https://life.flew96.com/">
@@ -30,7 +30,7 @@
 
   <main>
     <div class="board">
-      <canvas id="field" role="img" aria-label="The field"></canvas>
+      <canvas id="field" role="img" aria-label="The field. Hold the mouse button to draw."></canvas>
       <div class="zoom">
         <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
         <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
@@ -72,6 +72,10 @@
         <div class="field">
           <span class="label" id="random-label">or from chaos</span>
           <button type="button" id="random" aria-describedby="random-label">Random field</button>
+        </div>
+        <div class="field">
+          <span class="label" id="clear-label">or draw it yourself</span>
+          <button type="button" id="clear" aria-describedby="clear-label">Empty field</button>
         </div>
       </div>
 

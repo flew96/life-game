@@ -57,23 +57,35 @@ export class Life {
 
     this.minX = width;
     this.minY = height;
-    for (const [x, y] of live) {
-      if (x < 0 || y < 0 || x >= width || y >= height) continue;
-      const i = y * width + x;
-      if (this.cells[i]) continue;
-      this.cells[i] = 1;
-      this.population++;
-      this.flip(i);
-      this.include(x, y);
-    }
-    if (this.population) {
-      this.state = 'running';
-      this.seen.set(this.key(), 0);
-    }
+    for (const [x, y] of live) this.set(x, y, true);
+  }
+
+  /**
+   * Changes one cell by hand; the field starts over from what it looks like now.
+   * Returns false when there was nothing to change.
+   */
+  set(x: number, y: number, alive: boolean): boolean {
+    // The rim of an open field stays empty: whatever gets there has left.
+    if (this.wrap ? x < 0 || y < 0 || x >= this.width || y >= this.height : this.outside(x, y)) return false;
+    const i = y * this.width + x;
+    if (this.cells[i] === Number(alive)) return false;
+    this.cells[i] = Number(alive);
+    this.ages[i] = 0;
+    this.population += alive ? 1 : -1;
+    this.flip(i);
+    if (alive) this.include(x, y);
+
+    this.generation = 0;
+    this.period = 0;
+    this.escaped = false;
+    this.seen.clear();
+    this.state = this.population ? 'running' : 'extinct';
+    return true;
   }
 
   step(): State {
     if (!this.population) return this.state;
+    if (!this.seen.size) this.seen.set(this.key(), this.generation);
 
     const { width, height, cells, next, ages, wrap } = this;
     const x0 = wrap ? 0 : this.minX - 1;
@@ -124,9 +136,7 @@ export class Life {
   /** Removes whole figures that touch the edge, so gliders leave without crashing into it. */
   private releaseEscaped(): void {
     const { width, height, cells } = this;
-    const outside = (x: number, y: number) =>
-      x < EDGE || y < EDGE || x >= width - EDGE || y >= height - EDGE;
-    if (!this.population || !(outside(this.minX, this.minY) || outside(this.maxX, this.maxY))) return;
+    if (!this.population || !(this.outside(this.minX, this.minY) || this.outside(this.maxX, this.maxY))) return;
 
     const stack: number[] = [];
     const remove = (x: number, y: number) => {
@@ -140,7 +150,7 @@ export class Life {
 
     for (let y = this.minY; y <= this.maxY; y++) {
       for (let x = this.minX; x <= this.maxX; x++) {
-        if (outside(x, y)) remove(x, y);
+        if (this.outside(x, y)) remove(x, y);
       }
     }
     this.escaped = true;
@@ -153,6 +163,10 @@ export class Life {
       }
     }
     this.shrink();
+  }
+
+  private outside(x: number, y: number): boolean {
+    return x < EDGE || y < EDGE || x >= this.width - EDGE || y >= this.height - EDGE;
   }
 
   private shrink(): void {
